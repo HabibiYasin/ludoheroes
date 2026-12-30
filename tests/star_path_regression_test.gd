@@ -20,8 +20,10 @@ func _run() -> void:
 				found.append(str(cell.name))
 		found.sort()
 		var expected := star_names.duplicate()
+		for team in range(4):
+			expected.append(str(paths.GetWayPoint(0, team).name))
 		expected.sort()
-		assert(found == expected, "All colors must see exactly the four artwork stars")
+		assert(found == expected, "Each path must include four artwork stars and four spawn rewards")
 		var hero: Piece = board.piecesManager.GetPieceGroupBasedOnType(color).Pieces[0]
 		hero.HeroClass = "Mage"
 		while board.currentPlayerColor != color:
@@ -39,7 +41,7 @@ func _run() -> void:
 				await get_tree().process_frame
 			assert(hero.CurrentPosition == destination and hero.position == star.position)
 			assert(board.remainingDice == [1, 4])
-			board.item_choice._select(board.item_choice.offered[0], true)
+			await board.item_choice._select(board.item_choice.offered[0], true)
 			assert(hero.Items.size() == 1 and board.remainingDice == [0, 4])
 		hero.SendBackToLobby()
 	assert(paths.main_path.get_node("0").isThisSafePlace)
@@ -75,7 +77,7 @@ func _run() -> void:
 	while board.item_choice.stage == null:
 		await get_tree().process_frame
 	assert(runner.CurrentPosition == star_index)
-	board.item_choice._select(board.item_choice.offered[0])
+	await board.item_choice._select(board.item_choice.offered[0])
 	game.queue_free()
 	await get_tree().process_frame
 	print("PASS: real landings on all four artwork stars for every color, green outer loop without skipped cells, Runner landing and die consumption")

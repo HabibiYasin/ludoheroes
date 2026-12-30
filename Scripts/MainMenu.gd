@@ -9,6 +9,9 @@ var _home: VBoxContainer
 var _settings: VBoxContainer
 var _color_selection: VBoxContainer
 var _start: Button
+var _exit_button: Button
+var _exit_prompt: VBoxContainer
+var _cancel_exit_button: Button
 var _audio_settings: VBoxContainer
 var _fullscreen: CheckButton
 var _config := ConfigFile.new()
@@ -64,7 +67,18 @@ func _ready() -> void:
 	_home.add_child(_start)
 	_home.add_child(_button("Knowledge", _open_knowledge))
 	_home.add_child(_button("Settings", _show_settings))
-	_home.add_child(_button("Exit", func(): get_tree().quit()))
+	_exit_button = _button("Exit", _show_exit_prompt)
+	_home.add_child(_exit_button)
+	_exit_prompt = VBoxContainer.new()
+	_exit_prompt.custom_minimum_size.x = 560
+	_exit_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_exit_prompt.add_theme_constant_override("separation", 20)
+	_exit_prompt.hide()
+	content.add_child(_exit_prompt)
+	_exit_prompt.add_child(_label("Keluar dari Ludo Heroes?", 24, Color.WHITE))
+	_exit_prompt.add_child(_button("Keluar", func(): get_tree().quit()))
+	_cancel_exit_button = _button("Batal", _cancel_exit, true)
+	_exit_prompt.add_child(_cancel_exit_button)
 	_color_selection = VBoxContainer.new()
 	_color_selection.add_theme_constant_override("separation", 10)
 	content.add_child(_color_selection)
@@ -103,6 +117,16 @@ func _ready() -> void:
 	_settings.add_child(_button("Back", _show_home, true))
 	content.add_child(_label("MAIN BERSAMA • 2 DADU PER GILIRAN", 12, Color("8394b2")))
 	_start.grab_focus()
+
+func _show_exit_prompt() -> void:
+	_home.hide()
+	_exit_prompt.show()
+	_cancel_exit_button.grab_focus()
+
+func _cancel_exit() -> void:
+	_exit_prompt.hide()
+	_home.show()
+	_exit_button.grab_focus()
 
 func _open_knowledge() -> void:
 	add_child(preload("res://Scripts/Knowledge.gd").new())
@@ -224,6 +248,10 @@ func _start_game() -> void:
 		push_error("Game tidak dapat dibuka: %s" % error_string(error))
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _exit_prompt.visible:
+		_cancel_exit()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") and _color_selection.visible:
 		_cancel_color_selection()
 		get_viewport().set_input_as_handled()

@@ -23,6 +23,7 @@ var item_counts: Array[Label] = []
 var hero_move: Label
 var hero_skill_damage: Label
 var hero_status_strip: Control
+const EquipmentSlot = preload("res://Scripts/EquipmentSlot.gd")
 var hero_skill_slot: Panel
 var hero_skill_cooldown: Label
 var match_results: CanvasLayer
@@ -73,12 +74,13 @@ func _ready() -> void:
 	board.HeroMoveStarted.connect(_follow_hero)
 	_refresh_round(board.currentRound)
 	var hero := _panel(root, Rect2(38, 154, 374, 602), Color("2d384d"))
-	var frame := _style(Color("2d384d"))
-	frame.set_corner_radius_all(0)
-	frame.set_border_width_all(7)
-	frame.border_color = Color("080d17")
+	var frame := _trimmed(Color("182840f7"), Color("d3aa62"))
+	frame.shadow_color = Color("040a17aa")
+	frame.shadow_size = 8
 	hero.add_theme_stylebox_override("panel", frame)
-	hero_name = _label(hero, "Pilih hero", Rect2(12, 15, 350, 50), 29)
+	_panel(hero, Rect2(10, 10, 354, 56), Color("0d192e"))
+	_panel(hero, Rect2(11, 339, 352, 127), Color("0d192ee8"))
+	hero_name = _label(hero, "Pilih hero", Rect2(12, 13, 350, 50), 29, Color("ffe4a2"))
 	hero_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hero_icon = _picture(hero, Rect2(38, 72, 298, 270), null)
 	hero_status_strip = Control.new()
@@ -92,13 +94,13 @@ func _ready() -> void:
 	hero_move = _label(hero, "", Rect2(14, 424, 170, 40), 27)
 	hero_skill_damage = _label(hero, "", Rect2(190, 424, 170, 40), 27)
 	for i in range(3):
-		var slot := _panel(hero, Rect2(16 + i * 117, 478, 108, 108), Color("eff2f8"))
-		var style := _style(Color("eff2f8"))
-		style.set_corner_radius_all(0)
-		slot.add_theme_stylebox_override("panel", style)
+		var slot := EquipmentSlot.new()
+		slot.position = Vector2(16 + i * 117, 478)
+		hero.add_child(slot)
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP
 		slot.tooltip_text = "Skill hero" if i == 0 else "Slot item kosong"
 		if i == 0:
+			slot.state = EquipmentSlot.State.SKILL
 			hero_skill_slot = slot
 			_picture(slot, Rect2(6, 6, 96, 96), preload("res://Arts/Textures_Game/UI/Controller/skills.png"))
 			hero_skill_cooldown = _label(slot, "", Rect2(12, 76, 84, 28), 22, GOLD)
@@ -106,12 +108,17 @@ func _ready() -> void:
 			hero_skill_cooldown.add_theme_stylebox_override("normal", _style(INK))
 			hero_skill_cooldown.hide()
 		if i > 0:
-			var icon := _picture(slot, Rect2(0, 0, 108, 108), null)
-			icon.mouse_filter = Control.MOUSE_FILTER_STOP
+			var icon := _picture(slot, Rect2(9, 9, 90, 90), null)
 			item_icons.append(icon)
-			item_counts.append(_label(slot, "", Rect2(65, 77, 40, 28), 19, GOLD))
+			var count := _label(slot, "", Rect2(55, 73, 48, 30), 20, GOLD)
+			var badge := _style(Color("0c1426f5"))
+			badge.set_corner_radius_all(9)
+			badge.set_border_width_all(2)
+			badge.border_color = Color("c9954e")
+			count.add_theme_stylebox_override("normal", badge)
+			item_counts.append(count)
 	faction_button = _circle(root, Rect2(83, 780, 286, 286), null, "Domain Authority", _open_skill.bind("Domain Authority"))
-	faction_button.ring_width = 0
+	faction_button.ring_width = 5
 	_build_cards()
 	skill_target_picker = preload("res://Scripts/SkillTargetPicker.gd").new()
 	add_child(skill_target_picker)
@@ -145,18 +152,26 @@ func _ready() -> void:
 	match_results.board = board
 	add_child(match_results)
 
+func _trimmed(fill: Color, trim: Color) -> StyleBoxFlat:
+	var style := _style(fill)
+	style.set_border_width_all(3)
+	style.border_color = trim
+	return style
+
 func _build_rounds() -> void:
-	round_label = _label(root, "A", Rect2(466, 5, 68, 74), 60)
-	_label(root, "|", Rect2(532, 5, 22, 74), 56)
+	var strip := _panel(root, Rect2(470, 6, 980, 76))
+	strip.add_theme_stylebox_override("panel", _trimmed(Color("0c182de8"), Color("92774c")))
+	round_label = _label(root, "A", Rect2(475, 6, 70, 74), 40, GOLD)
+	_panel(root, Rect2(550, 20, 2, 48), Color("92774c"))
 	for i in range(10):
 		var x := 558 + i * 89
 		var color := Color("ff414b") if i == 9 else (GOLD if i == 4 else Color.WHITE)
-		round_numbers.append(_label(root, str(i + 1), Rect2(x, 8, 80, 70), 55, color))
-		var cross := _label(root, "X", Rect2(x, 4, 80, 74), 64, Color("ff414b"))
+		round_numbers.append(_label(root, str(i + 1), Rect2(x + 8, 13, 64, 62), 40, color))
+		var cross := _label(root, "X", Rect2(x, 6, 80, 74), 46, Color("ff414b"))
 		cross.hide()
 		round_crosses.append(cross)
 		if i < 9:
-			_label(root, "-", Rect2(x + 77, 14, 15, 60), 32)
+			_panel(root, Rect2(x + 81, 41, 6, 6), Color("aa9164"))
 
 func _round_block(value: int) -> String:
 	var block := maxi(0, (value - 1) / 10)
@@ -173,7 +188,11 @@ func _refresh_round(value: int) -> void:
 	var current := (maxi(1, value) - 1) % 10
 	for i in range(10):
 		round_crosses[i].visible = i < current
-		round_numbers[i].modulate.a = 0.4 if i < current else 1.0
+		round_numbers[i].modulate.a = 0.22 if i < current else 1.0
+		if i == current:
+			round_numbers[i].add_theme_stylebox_override("normal", _trimmed(Color("65491f"), GOLD))
+		else:
+			round_numbers[i].remove_theme_stylebox_override("normal")
 	if inspection_until >= 0 and value >= inspection_until:
 		inspection_until = -1
 		if is_instance_valid(automatic_hero):
@@ -248,9 +267,13 @@ func _refresh_hero_stats() -> void:
 	var catalog = preload("res://Scripts/ItemCatalog.gd")
 	var ids := inspected_hero.Items.keys()
 	for i in range(2):
+		var slot := item_icons[i].get_parent() as EquipmentSlot
+		slot.state = EquipmentSlot.State.EQUIPPED if i < ids.size() else EquipmentSlot.State.EMPTY
 		item_icons[i].texture = catalog.texture(ids[i]) if i < ids.size() else null
+		item_counts[i].visible = i < ids.size()
 		item_counts[i].text = "x%d" % inspected_hero.Items[ids[i]] if i < ids.size() else ""
 		item_icons[i].tooltip_text = catalog.NAMES[ids[i]] + "\n" + catalog.EFFECTS[ids[i]] if i < ids.size() else ""
+		slot.tooltip_text = item_icons[i].tooltip_text if i < ids.size() else "Slot item kosong"
 	hero_move.text = "Move  +%d" % inspected_hero.MoveBonus
 	hero_skill_damage.text = "S.Dmg  +%d" % inspected_hero.SkillDamage
 	hero_health.text = "HP  %d / %d" % [inspected_hero.Health, inspected_hero.MaxHealth]
@@ -408,16 +431,21 @@ func _build_cards() -> void:
 		var card := _panel(root, Rect2(1510, 138 + i * 94, 390, 90), Color.TRANSPARENT)
 		card.name = "PlayerCard%d" % color
 		cards[color] = card
-		var avatar := _circle(card, Rect2(35, 0, 88, 88), load("res://Arts/Player/player %d.jpg" % (4 if i == 0 else i)), "", func(): pass)
+		var card_style := _trimmed(Color("101d32e8"), Color("465773"))
+		card_style.set_border_width_all(1)
+		card_style.border_width_left = 6
+		card_style.border_color = FACTION_COLORS[color]
+		card.add_theme_stylebox_override("panel", card_style)
+		var avatar := _circle(card, Rect2(20, 5, 80, 80), load("res://Arts/Player/player %d.jpg" % (4 if i == 0 else i)), "", func(): pass)
 		avatar.ring_color = FACTION_COLORS[color]
 		avatar.portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var player_name: String = "Player (You)" if color == int(GameManager.LocalPlayerColor) else ("Bot. " + names[color] if board.BotsEnabled else "Player " + names[color])
-		var title := _label(card, player_name, Rect2(135, 3, 253, 42), 27)
+		var title := _label(card, player_name, Rect2(116, 3, 270, 42), 27)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		scores[color] = _label(card, "Score: 0", Rect2(135, 44, 253, 36), 26)
+		scores[color] = _label(card, "Score: 0", Rect2(116, 44, 270, 36), 25, GOLD)
 		scores[color].horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var chat := _label(card, "", Rect2(129, 40, 258, 49), 19)
+		var chat := _label(card, "", Rect2(110, 40, 273, 49), 19)
 		chat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		chat.add_theme_stylebox_override("normal", _style(INK))
 		chat.hide()
@@ -430,6 +458,8 @@ func _build_cards() -> void:
 	for i in range(4):
 		var portrait := _circle(root, Rect2(1490 + (i % 2) * 220, 675 + (i / 2) * 200, 186, 186), null, "", _inspect_recommendation.bind(i))
 		portrait.ring_width = 7
+		portrait.background.modulate.a = 0.74
+		portrait.backing_color = Color("7189ae")
 		hero_portraits.append(portrait)
 		recommendation_buttons.append(portrait)
 		recommendation_icons.append(portrait.portrait)
@@ -493,6 +523,7 @@ func _refresh_recommendations() -> void:
 			if i >= choices.size():
 				continue
 			var id: int = choices[i]
+			portrait.portrait.self_modulate = Color.WHITE
 			portrait.portrait.texture = preload("res://Scripts/ItemCatalog.gd").texture(id)
 			portrait.background.texture = null
 			portrait.set_action("move")
@@ -513,6 +544,7 @@ func _refresh_recommendations() -> void:
 		faction_button.portrait.texture = load("res://Arts/Textures_Game/Board/%s Finish.png" % faction)
 		faction_button.tooltip_text = "%s - Domain Authority (coming soon)" % faction
 		for i in range(4):
+			hero_portraits[i].portrait.self_modulate = Color(1.12, 1.12, 1.12)
 			hero_portraits[i].portrait.texture = recommendations[i].PieceTexture
 			hero_portraits[i].background.texture = load("res://Arts/Textures_Game/Board/%sBattle.png" % faction)
 	for i in range(recommendations.size()):
@@ -529,7 +561,9 @@ func _refresh_recommendations() -> void:
 			skill_buttons[i].tooltip_text = "%s - Dadu %d\nKlik: otomatis | Tahan: pilih target" % [skill.name, board.remainingDice[skill_die]]
 		portrait.ring_color = Color("ff414b") if action == "attack" else (Color("27da79") if action == "skill" else GOLD)
 		var blocked := (action == "blocked" and skill_die < 0) or hero.IsInHome
-		portrait.shade.color = Color(0, 0, 0, 0.68) if blocked else (Color(1, 0.06, 0.09, 0.40) if hero.Health * 3 <= hero.MaxHealth else Color.TRANSPARENT)
+		if blocked:
+			portrait.ring_color = Color("94a5bd")
+		portrait.shade.color = Color(0.08, 0.13, 0.22, 0.24) if blocked else (Color(1, 0.06, 0.09, 0.24) if hero.Health * 3 <= hero.MaxHealth else Color.TRANSPARENT)
 		var caption := "Kocok dadu" if action == "roll" else ("Serang" if action == "attack" else ("Gunakan skill" if action == "skill" else ("Jalankan" if action == "move" else "Tidak ada langkah")))
 		portrait.tooltip_text = "%s - %s" % [hero.HeroId, "Selesai" if hero.IsInHome else caption]
 		if hero.SkillCooldown > 0:

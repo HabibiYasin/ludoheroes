@@ -24,5 +24,7 @@ mono_crash.*.json
 !.env.example
 *.keystore
 *.jks
+*.apk
+*.apk.idsig
 build/
 exports/

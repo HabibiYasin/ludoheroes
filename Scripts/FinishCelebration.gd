@@ -10,10 +10,10 @@ const FACTION_MARKERS := {
 const MARKER_SIZE := 80.0 # 25% larger than the original 64-unit marker.
 # Circle centers within each 501.6 x 501.6 base crop of the 1254px board art.
 const BASE_CIRCLE_CENTERS := {
-	"Astherion": [Vector2(172, 181), Vector2(317, 181), Vector2(172, 315), Vector2(317, 315)],
-	"Nekravia": [Vector2(184, 200), Vector2(329, 200), Vector2(182, 335), Vector2(328, 335)],
-	"Nerathis": [Vector2(173, 200), Vector2(318, 200), Vector2(173, 335), Vector2(318, 335)],
-	"Thornvale": [Vector2(182, 181), Vector2(328, 181), Vector2(182, 315), Vector2(328, 315)],
+	"Astherion": [Vector2(173.5, 180.3), Vector2(319.4, 180.4), Vector2(172, 314.3), Vector2(318.9, 314.2)],
+	"Nekravia": [Vector2(183.9, 199.8), Vector2(329.4, 200.1), Vector2(182.8, 335.9), Vector2(328.5, 335.8)],
+	"Nerathis": [Vector2(172.1, 200.1), Vector2(317, 200.2), Vector2(172, 335.9), Vector2(316.8, 335.6)],
+	"Thornvale": [Vector2(181.7, 180.3), Vector2(327.3, 180.4), Vector2(182, 314.4), Vector2(327.1, 314.3)],
 }
 
 var elapsed := 0.0

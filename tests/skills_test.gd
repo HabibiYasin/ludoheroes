@@ -266,7 +266,9 @@ func _run() -> void:
 	print("PASS: multi-target defeat, kill attribution, skill bypass and continued dice")
 	await _selection_and_guards()
 	game.queue_free()
-	await get_tree().process_frame
+	GameAudio.stop_for_results()
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(0.25).timeout
 	get_tree().quit()
 
 func _selection_and_guards() -> void:

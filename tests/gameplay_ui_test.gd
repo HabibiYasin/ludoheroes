@@ -50,7 +50,8 @@ func _run() -> void:
 	hud._refresh_recommendations()
 	assert(hud.recommendations == roster)
 	assert(hud._hero_action(roster[3]) == "blocked")
-	assert(hud.hero_portraits[3].shade.color == Color(0, 0, 0, 0.68))
+	assert(hud.hero_portraits[3].shade.color == Color(0.08, 0.13, 0.22, 0.24))
+	assert(hud.hero_portraits[3].ring_color == Color("94a5bd"))
 	# Predict the same combat target as the board, without changing its holdings.
 	var attacker := roster[0]
 	attacker.CurrentPosition = 0
@@ -65,7 +66,7 @@ func _run() -> void:
 	hud._refresh_recommendations()
 	assert(hud._hero_action(attacker) == "attack")
 	assert(hud.hero_portraits[0].ring_color == Color("ff414b"))
-	assert(hud.hero_portraits[0].shade.color == Color(1, 0.06, 0.09, 0.40))
+	assert(hud.hero_portraits[0].shade.color == Color(1, 0.06, 0.09, 0.24))
 	assert(target.myHoldings == [defender])
 	target.isThisSafePlace = true
 	assert(hud._hero_action(attacker) == "move")
@@ -85,7 +86,14 @@ func _run() -> void:
 	board.BotsEnabled = true
 	board.currentPlayerColor = GameManager.PlayerColor.Blue
 	hud._refresh_recommendations()
-	for title in ["Domain Authority", "Battle Status", "Knowledge", "Chat & Emoji"]:
+	hud._open_skill("Knowledge")
+	var knowledge = hud.get_child(-1)
+	assert(knowledge.get_script() == preload("res://Scripts/Knowledge.gd"))
+	assert(get_tree().paused and knowledge.visible and not hud.skill_panel.visible)
+	knowledge.close()
+	await get_tree().process_frame
+	assert(not get_tree().paused and not is_instance_valid(knowledge))
+	for title in ["Domain Authority", "Battle Status", "Chat & Emoji"]:
 		hud._open_skill(title)
 		assert(get_tree().paused and hud.skill_panel.visible)
 		assert(hud.skill_description.text.contains("Coming soon"))
@@ -99,6 +107,14 @@ func _run() -> void:
 	roster[1].EquipItem(5)
 	hud._inspect_hero(roster[1])
 	assert(hud.item_icons[0].texture != null and hud.item_icons[1].texture != null)
+	for count in hud.item_counts:
+		assert(count.visible and count.text == "x1")
+	hud._inspect_hero(roster[2])
+	for icon in hud.item_icons:
+		assert(icon.texture == null and icon.get_parent().tooltip_text == "Slot item kosong")
+	for count in hud.item_counts:
+		assert(not count.visible)
+	hud._inspect_hero(roster[1])
 	hud._open_storage()
 	assert(get_tree().paused and hud.storage_panel.visible)
 	# Disposable storage must never expose hero equipment.
@@ -116,6 +132,8 @@ func _run() -> void:
 	game.queue_free()
 	await get_tree().process_frame
 	print("PASS: rounds, four human portraits, die animation, legal actions, attack/safe preview, health overlays, hotseat, popups, disposable storage, chat presentation")
+	GameAudio.stop_for_results()
+	await get_tree().create_timer(0.2).timeout
 	get_tree().quit()
 
 func _capture(filename: String) -> void:

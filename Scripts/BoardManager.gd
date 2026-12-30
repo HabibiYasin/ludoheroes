@@ -137,6 +137,7 @@ func MovePieces(dice_value: int, moveThisPiece: Piece, use_pair: bool = false, s
 			0,
 			moveThisPiece.CurrentPlayerColor
 		)
+		GameAudio.play_step(0, true)
 		moveThisPiece.Status.moved_this_turn = true
 		moveThisPiece.SetCurrentPositionAndCheckKill(0)
 		await _wait_for_kill_if_needed()
@@ -166,6 +167,7 @@ func MovePieces(dice_value: int, moveThisPiece: Piece, use_pair: bool = false, s
 		var jump := create_tween()
 		jump.tween_property(moveThisPiece, "position", way_points.GetPositionOfThisPoint(target_position, moveThisPiece.CurrentPlayerColor), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		await jump.finished
+		GameAudio.play_step(0, true)
 		steps_walked = skill_distance if skill_distance > 0 else route.size()
 	for route_index in range(route.size()):
 		if shortcut:
@@ -173,6 +175,7 @@ func MovePieces(dice_value: int, moveThisPiece: Piece, use_pair: bool = false, s
 		var step := route[route_index]
 		if step != last_step:
 			steps_walked += 1
+			GameAudio.play_step(steps_walked, route_index == route.size() - 1)
 		last_step = step
 		moveThisPiece.position = way_points.GetPositionOfThisPoint(
 			step,

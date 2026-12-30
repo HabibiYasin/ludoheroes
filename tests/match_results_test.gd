@@ -7,6 +7,8 @@ func _run() -> void:
 	await _check_match(true)
 	await _check_match(false)
 	print("PASS: actual final-goal pipeline, score winner differs from finisher, victory/defeat audio, click-through, goals, kill persistence, ranking, MVP, MMR, restart reset")
+	GameAudio.stop_for_results()
+	await get_tree().create_timer(0.2).timeout
 	get_tree().quit()
 
 func _check_match(local_wins: bool) -> void:
@@ -65,9 +67,13 @@ func _check_match(local_wins: bool) -> void:
 	var table: Control = overlay.table
 	overlay.ShowScores()
 	assert(overlay.table == table)
+	var menu: Button = table.get_node("ReturnToMenu")
+	assert(menu.size.y >= 96 and menu.get_rect().end.y <= 1080)
 	for color in range(4):
 		var row: Panel = table.get_node("ResultRow%d" % color)
 		assert(row.get_theme_stylebox("panel").border_color == overlay.TEAM_COLORS[color])
+		assert(row.has_node("LocalPlayer") == (color == int(GameManager.LocalPlayerColor)))
+		assert(row.get_rect().end.y < menu.position.y)
 	# Optional rendered capture for reviewing the real UI.
 	if "--capture-results" in OS.get_cmdline_user_args():
 		await get_tree().process_frame

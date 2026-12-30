@@ -28,7 +28,9 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	banner = _picture(root, null, Rect2(240, 260, 1440, 560))
-	hint = _label(root, "Klik untuk melihat penilaian", Rect2(460, 900, 1000, 56), 30, Color.WHITE)
+	hint = _label(root, "Ketuk untuk melihat skor", Rect2(460, 900, 1000, 56), 38, Color.WHITE)
+	hint.add_theme_color_override("font_outline_color", INK)
+	hint.add_theme_constant_override("outline_size", 8)
 	sound = AudioStreamPlayer.new()
 	sound.bus = "Music"
 	add_child(sound)
@@ -87,12 +89,13 @@ func ShowScores() -> void:
 	root.add_child(table)
 	for index in range(results.size()):
 		_build_row(results[index], index)
-	_label(table, "Goal +100  |  Kill +10  |  MMR sementara", Rect2(65, 1005, 1100, 50), 24, INK)
+	_label(table, "Goal +100  |  Kill +10  |  MMR sementara", Rect2(65, 971, 1100, 96), 32, INK)
 	var menu := Button.new()
+	menu.name = "ReturnToMenu"
 	menu.text = "Kembali ke Menu"
-	menu.position = Vector2(1440, 1005)
-	menu.size = Vector2(420, 54)
-	menu.add_theme_font_size_override("font_size", 26)
+	menu.position = Vector2(1435, 971)
+	menu.size = Vector2(420, 96)
+	menu.add_theme_font_size_override("font_size", 34)
 	menu.pressed.connect(func():
 		get_tree().paused = false
 		GameManager.UpdateGameCurrentState(GameManager.GameStateEnum.PlayerCanRollDice)
@@ -104,7 +107,7 @@ func _build_row(result: Dictionary, index: int) -> void:
 	var color: int = result.color
 	var row := Panel.new()
 	row.name = "ResultRow%d" % color
-	row.position = Vector2(65, 325 + index * 168)
+	row.position = Vector2(65, 317 + index * 162)
 	row.size = Vector2(1790, 156)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
@@ -137,7 +140,14 @@ func _build_row(result: Dictionary, index: int) -> void:
 	row.add_child(divider)
 	_label(row, "MMR:", Rect2(1340, 15, 200, 64), 42, INK)
 	_label(row, "%+d" % result.mmr, Rect2(1540, 15, 220, 64), 46, Color("238d4b") if result.mmr > 0 else Color("c92e35"))
-	_label(row, "Player (You)" if color == int(GameManager.LocalPlayerColor) else "Bot", Rect2(1340, 80, 420, 60), 36, INK)
+	var identity := _label(row, "Anda" if color == int(GameManager.LocalPlayerColor) else "Bot", Rect2(1340, 80, 420, 60), 36, INK)
+	if color == int(GameManager.LocalPlayerColor):
+		identity.name = "LocalPlayer"
+		var badge := StyleBoxFlat.new()
+		badge.bg_color = INK
+		badge.set_corner_radius_all(16)
+		identity.add_theme_stylebox_override("normal", badge)
+		identity.add_theme_color_override("font_color", Color.WHITE)
 
 func _picture(parent: Node, texture: Texture2D, bounds: Rect2) -> TextureRect:
 	var picture := TextureRect.new()

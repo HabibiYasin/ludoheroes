@@ -57,7 +57,13 @@ func _ready() -> void:
 	assert(hud.emote.get_parent() == hud.cards[int(GameManager.LocalPlayerColor)])
 	hud.show_player_chat(int(GameManager.LocalPlayerColor), "Pesan contoh")
 	assert(hud.chat_bubbles[int(GameManager.LocalPlayerColor)].visible)
-	for title in ["Battle Status", "Knowledge", "Domain Authority"]:
+	hud._open_skill("Knowledge")
+	var knowledge = hud.get_child(-1)
+	assert(knowledge.get_script() == preload("res://Scripts/Knowledge.gd"))
+	assert(get_tree().paused and knowledge.root.is_visible_in_tree())
+	knowledge.close()
+	assert(not get_tree().paused)
+	for title in ["Battle Status", "Domain Authority"]:
 		hud._open_skill(title)
 		assert(get_tree().paused and hud.skill_panel.visible and hud.skill_title.text == title)
 		hud._close_menu()
@@ -75,4 +81,6 @@ func _ready() -> void:
 	hud._refresh_recommendations()
 	assert(hud.recommendations.size() == 4)
 	print("PASS: two-round inspection, animated ranking, chat, skill popups and four fixed hero portraits")
+	GameAudio.stop_for_results()
+	await get_tree().create_timer(0.2).timeout
 	get_tree().quit()

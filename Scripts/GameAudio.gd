@@ -7,6 +7,8 @@ const ATTACK = preload("res://Sounds/SFX/attack.wav")
 var music: AudioStreamPlayer
 var dice_sound: AudioStreamPlayer
 var attack_sound: AudioStreamPlayer
+var step_sound: AudioStreamPlayer
+var spell_sound: AudioStreamPlayer
 const CHANNELS := ["Music", "SFX"]
 var levels := {"Music": 4, "SFX": 4}
 var muted := {"Music": false, "SFX": false}
@@ -38,6 +40,13 @@ func _ready() -> void:
 	attack_sound = _player(-3.0)
 	attack_sound.bus = "SFX"
 	attack_sound.stream = ATTACK
+	step_sound = _player(-4.0)
+	step_sound.bus = "SFX"
+	step_sound.stream = preload("res://Sounds/SFX/pawn_step.wav")
+	step_sound.max_polyphony = 2
+	spell_sound = _player(-5.0)
+	spell_sound.bus = "SFX"
+	spell_sound.stream = preload("res://Sounds/SFX/spell_cast.wav")
 
 func _apply_channel(channel: String) -> void:
 	var index := AudioServer.get_bus_index(channel)
@@ -86,6 +95,16 @@ func stop_for_results() -> void:
 	music.stop()
 	dice_sound.stop()
 	attack_sound.stop()
+	step_sound.stop()
+	spell_sound.stop()
+
+func play_step(index: int, landing := false) -> void:
+	step_sound.pitch_scale = 0.88 if landing else (1.06 if index % 2 else 0.98)
+	step_sound.play()
+
+func play_spell(effect: String) -> void:
+	spell_sound.pitch_scale = 0.87 if effect in ["bleed", "ambush", "damage"] else (1.18 if effect in ["move", "shortcut", "magic"] else 1.0)
+	spell_sound.play()
 
 func play_dice_roll() -> void:
 	dice_sound.play()

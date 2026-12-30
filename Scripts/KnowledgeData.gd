@@ -29,7 +29,8 @@ const ARTICLES := {
 }
 
 static func hero_texture(id: String) -> Texture2D:
-	return load("res://Arts/Textures_Game/Pieces/%s.png" % ("Brillia" if id == "Brilia" else id))
+	var asset_name := "Brillia" if id == "Brilia" else id
+	return load("res://Arts/Characters/%s/%s.png" % [asset_name, asset_name])
 
 static func skill_description(id: String) -> String:
 	var data: Dictionary = preload("res://Scripts/SkillCatalog.gd").get_skill(id)

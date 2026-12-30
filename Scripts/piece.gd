@@ -440,11 +440,11 @@ func CelebrateFinish() -> void:
 func UpdateFinishMarkerPosition() -> void:
 	if not is_instance_valid(finish_marker):
 		return
-	var board := get_tree().get_first_node_in_group("BoardManager")
+	var board := (get_parent() as PlayerPiecesGroup).boardManager
 	if board == null:
 		return
 	var color_name: String = GameManager.PlayerColor.keys()[CurrentPlayerColor]
-	var base := board.get_node_or_null("Sprite2D_Board/Sprite2D_" + color_name) as Sprite2D
+	var base := board.get_node_or_null("Sprite2D_Board/BaseArtwork" + color_name) as Sprite2D
 	if base != null and base.texture is AtlasTexture:
 		finish_marker.align_to_base(base, get_parent().to_global(LobbyPosition), Faction)
 

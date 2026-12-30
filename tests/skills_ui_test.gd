@@ -31,8 +31,11 @@ func _run() -> void:
 	assert(tank.SkillCooldown == 1 and GameManager.GameCurrentState == GameManager.GameStateEnum.Null)
 	var intro: Control = board.attack_presentation.stage
 	assert(intro.name == "SkillAnnouncement" and intro.size == Vector2(1000, 1000))
-	assert(intro.get_node("WhiteVeil").color == Color(1, 1, 1, 0.5))
-	assert(intro.get_node("SkillCaster").texture == tank.PieceSprite.texture)
+	assert(intro.get_node("WhiteVeil").color == Color("10102dcc"))
+	assert(intro.get_node("SkillAura").kind == "shield")
+	assert(GameAudio.spell_sound.playing)
+	assert(intro.get_node("SkillCaster").texture == board.attack_presentation._sheet(tank.HeroId, "skill"))
+	assert(intro.get_node("SkillCaster").hframes == 6)
 	assert(intro.get_node("SkillTitle").text == "Iron Bulwark")
 	while GameManager.GameCurrentState == GameManager.GameStateEnum.Null:
 		await get_tree().process_frame
@@ -90,5 +93,7 @@ func _run() -> void:
 	assert(not get_tree().paused and board.remainingDice == [3, 6] and suki.SkillCooldown == 0)
 	print("PASS: book tap casts without moving, hold/release opens targeting without casting, manual target confirmation consumes one die")
 	game.queue_free()
-	await get_tree().process_frame
+	GameAudio.stop_for_results()
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(0.25).timeout
 	get_tree().quit()

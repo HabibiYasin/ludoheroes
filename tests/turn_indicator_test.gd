@@ -49,6 +49,23 @@ func _run() -> void:
 			assert(indicator.visible)
 		GameManager.UpdateGameCurrentState(GameManager.GameStateEnum.GameOver)
 		assert(not indicator.visible)
+		# The visible artwork stays upright even when the lobby rotates.
+		for color in range(4):
+			var base: Sprite2D = game.base_artworks[color]
+			var slots := {}
+			for hero: Piece in board.piecesManager.GetPieceGroupBasedOnType(color).Pieces:
+				hero.finish_marker = preload("res://Scripts/FinishCelebration.gd").new()
+				hero.finish_marker.marker = true
+				hero.get_parent().add_child(hero.finish_marker)
+				hero.UpdateFinishMarkerPosition()
+				var local := base.to_local(hero.finish_marker.global_position) + base.texture.get_size() * 0.5
+				var slot := Vector2i(int(local.x > 250), int(local.y > 250))
+				assert(not slots.has(slot))
+				slots[slot] = true
+				var expected := Vector2(183 if color < 2 else 173, 200 if color in [1,2] else 180)
+				expected += Vector2(slot) * Vector2(145,135)
+				assert(local.distance_to(expected) < 3.0, hero.HeroId)
+				assert(is_zero_approx(hero.finish_marker.global_rotation))
 		game.queue_free()
 		await get_tree().process_frame
 	GameManager.LocalPlayerColor = GameManager.PlayerColor.Green

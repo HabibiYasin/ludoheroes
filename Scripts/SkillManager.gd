@@ -149,6 +149,13 @@ func cast(hero: Piece, die_index: int, chosen: Array[Piece] = [], manual: bool =
 	hero.SkillCooldownAwaitingFirstTurn = hero.SkillCooldown > 0
 	hero.StatsChanged.emit()
 	await board.attack_presentation.show_skill_name(hero, data.name)
+	if data.effect != "damage":
+		for target: Piece in targets:
+			var aura := preload("res://Scripts/SkillAura.gd").new()
+			aura.setup(data.effect, 78.0)
+			aura.follow = target
+			target.get_parent().add_child(aura)
+			aura.global_position = target.global_position
 	if data.effect in ["move", "shortcut"]:
 		await board.MovePieces(board.currentDiceValue, hero, false, movement_path(hero), data.effect == "shortcut", int(data.distance))
 		return true

@@ -1,8 +1,15 @@
 extends VBoxContainer
 
 var controls: Dictionary = {}
+var sfx_preview := AudioStreamPlayer.new()
 
 func _ready() -> void:
+	sfx_preview.stream = GameAudio.dice_sound.stream
+	sfx_preview.volume_db = GameAudio.dice_sound.volume_db
+	sfx_preview.bus = GameAudio.dice_sound.bus
+	sfx_preview.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(sfx_preview)
+	visibility_changed.connect(_stop_hidden_preview)
 	add_theme_constant_override("separation", 12)
 	for channel in GameAudio.CHANNELS:
 		var title := Label.new()
@@ -26,14 +33,30 @@ func _ready() -> void:
 		var mute := _button("Mute", row)
 		mute.custom_minimum_size.x = 138
 		mute.toggle_mode = true
-		left.pressed.connect(func(): GameAudio.set_level(channel, GameAudio.levels[channel] - 1))
-		right.pressed.connect(func(): GameAudio.set_level(channel, GameAudio.levels[channel] + 1))
-		mute.pressed.connect(func(): GameAudio.set_muted(channel, not GameAudio.muted[channel]))
+		left.pressed.connect(_change_level.bind(channel, -1))
+		right.pressed.connect(_change_level.bind(channel, 1))
+		mute.pressed.connect(_toggle_mute.bind(channel))
 		controls[channel] = {"left": left, "right": right, "level": level, "mute": mute}
 	GameAudio.settings_changed.connect(_refresh)
 	_refresh()
 
+func _change_level(channel: String, step: int) -> void:
+	GameAudio.set_level(channel, GameAudio.levels[channel] + step)
+	if channel == "SFX" and not GameAudio.muted.SFX and not sfx_preview.playing:
+		sfx_preview.play()
+
+func _toggle_mute(channel: String) -> void:
+	GameAudio.set_muted(channel, not GameAudio.muted[channel])
+	if channel == "SFX" and not GameAudio.muted.SFX:
+		sfx_preview.play()
+
+func _stop_hidden_preview() -> void:
+	if not is_visible_in_tree():
+		sfx_preview.stop()
+
 func _refresh() -> void:
+	if GameAudio.muted.SFX:
+		sfx_preview.stop()
 	for channel in controls:
 		var row: Dictionary = controls[channel]
 		row.level.text = "%d / 5" % GameAudio.levels[channel]

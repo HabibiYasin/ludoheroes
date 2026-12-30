@@ -1,6 +1,7 @@
 extends Node2D
 
 const Catalog = preload("res://Scripts/HeroStatus.gd")
+const ShieldVisual = preload("res://Scripts/ShieldVisual.gd")
 var hero: Piece
 var markers: Array[Node2D] = []
 var phase := 0.0
@@ -18,16 +19,20 @@ func refresh() -> void:
 		marker.free()
 	markers.clear()
 	for id: String in hero.Status.effects:
-		var marker := Node2D.new()
+		var marker: Node2D
+		if id in ["Shield", "Nature Shield"]:
+			marker = ShieldVisual.new()
+			marker.nature = id == "Nature Shield"
+		else:
+			marker = Node2D.new()
 		marker.name = id.replace(" ", "")
 		marker.set_meta("above_head", id in ["Stun", "Confused"])
-		var icon := Sprite2D.new()
-		if not String(Catalog.DEFINITIONS[id].file).is_empty():
+		if not marker is ShieldVisual and not String(Catalog.DEFINITIONS[id].file).is_empty():
+			var icon := Sprite2D.new()
 			icon.texture = load(Catalog.ASSET_PATH + Catalog.DEFINITIONS[id].file)
 			icon.scale = Vector2.ONE * 80.0 / float(maxi(icon.texture.get_width(), icon.texture.get_height()))
 			marker.add_child(icon)
-		else:
-			icon.free()
+		elif id == "Hidden":
 			var hidden_label := Label.new()
 			hidden_label.text = "HIDDEN"
 			hidden_label.position = Vector2(-40, -15)
@@ -39,7 +44,7 @@ func refresh() -> void:
 		var charges: int = hero.Status.effects[id].get("charges", 0)
 		if id == "Cursed":
 			turns = 4 - int(hero.Status.effects[id].elapsed)
-		if turns > 0 or charges > 0:
+		if id != "Shield" and (turns > 0 or charges > 0):
 			var label := Label.new()
 			label.text = "%dx" % charges if charges > 0 else "%dt" % turns
 			if id == "Nature Shield":
@@ -49,6 +54,18 @@ func refresh() -> void:
 			label.add_theme_font_size_override("font_size", 24)
 			label.add_theme_color_override("font_outline_color", Color.BLACK)
 			label.add_theme_constant_override("outline_size", 4)
+			if id == "Nature Shield":
+				var badge := StyleBoxFlat.new()
+				badge.bg_color = Color("083d2b")
+				badge.set_corner_radius_all(22)
+				badge.set_border_width_all(3)
+				badge.border_color = Color("dfff92")
+				label.add_theme_stylebox_override("normal", badge)
+				label.size = Vector2(41,41)
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				label.add_theme_font_size_override("font_size", 26)
+				label.z_index = 2
 			marker.add_child(label)
 		add_child(marker)
 		markers.append(marker)
@@ -79,6 +96,13 @@ func _process(delta: float) -> void:
 			head_index += 1
 		else:
 			marker.position = body_center
+			if marker is ShieldVisual:
+				marker.fit(body_size,phase,hero.HasStatus("Shield") and hero.HasStatus("Nature Shield"))
+				if marker.nature:
+					var badge := marker.get_node("Counter") as Label
+					badge.scale = Vector2.ONE / maxf(marker.scale.x, 0.95)
+					badge.position = Vector2(68,-70) - badge.size * badge.scale * 0.5
+				continue
 			var icon := marker.get_child(0) as Sprite2D
 			if icon != null:
 				icon.scale = body_size / icon.texture.get_size()
